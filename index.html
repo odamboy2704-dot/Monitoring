@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Matematik20 — Video Ta'lim va Monitoring</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #ffffff;
+      --muted: #64748b;
+      --text: #0f172a;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --soft: #f8fafc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    body { background: #f1f5f9; color: var(--text); min-height: 100vh; }
+    header {
+      background: var(--bg); color: #fff; padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .brand { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+    .badge { background: rgba(99,102,241,.25); color: #c7d2fe; padding: 3px 9px; border-radius: 999px; font-size: 12px; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    button {
+      border: none; border-radius: 8px; padding: 9px 14px; font-weight: 600; cursor: pointer;
+      transition: .15s ease; font-size: 14px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #e2e8f0; color: #0f172a; }
+    .btn-ghost { background: rgba(255,255,255,.12); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; padding: 6px 10px; font-size: 12px; }
+    .container { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+    .auth-box { max-width: 440px; margin: 48px auto; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab { background: #e2e8f0; color: #334155; }
+    .tab.active { background: var(--primary); color: #fff; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    input, textarea, select {
+      width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; font-size: 14px; background: #fff;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat { background: var(--soft); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .stat .k { font-size: 12px; color: var(--muted); }
+    .stat .v { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .video-card { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+    .video-meta { font-size: 12px; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+    th { background: var(--soft); color: #334155; font-weight: 700; }
+    .msg { padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; }
+    .msg-err { background: #fee2e2; color: #991b1b; }
+    .msg-ok { background: #dcfce7; color: #166534; }
+    .player-wrap { margin-bottom: 20px; }
+    .player-box { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; }
+    .player-box iframe, .player-box video { width: 100%; height: 100%; border: 0; }
+    .hidden { display: none !important; }
+    .breakdown-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; background: #fff; }
+    .breakdown-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Matematik20 Video Portal</span>
+      <span class="badge">Monitoring</span>
+    </div>
+    <div class="nav-actions">
+      <span id="userBadge" class="badge hidden"></span>
+      <button id="btnCatalog" class="btn-ghost hidden" onclick="showView('catalog')">Videolar</button>
+      <button id="btnAdminOpen" class="btn-ghost" onclick="openAdminModal()">Admin panel</button>
+      <button id="btnLogout" class="btn-ghost hidden" onclick="logout()">Chiqish</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- AUTH VIEW -->
+    <section id="authView" class="card auth-box">
+      <div class="tabs">
+        <button id="tabLogin" class="tab active" onclick="switchAuthTab('login')">Kirish</button>
+        <button id="tabRegister" class="tab" onclick="switchAuthTab('register')">Ro'yxatdan o'tish</button>
+      </div>
+      <div id="authMsg" class="msg hidden"></div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="field">
+          <label>Login</label>
+          <input id="loginUsername" required placeholder="masalan: sardor" />
+        </div>
+        <div class="field">
+          <label>Parol</label>
+          <input id="loginPassword" type="password" required placeholder="Parolingiz" />
+        </div>
+        <button class="btn-primary" style="width:100%" type="submit">Kirish</button>
+      </form>
+
+      <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+        <div class="field">
+          <label>Ism familiya</label>
+          <input id="regName" required placeholder="Masalan: Ali Valiyev" />
+        </div>
+        <div class="field">
+          <label>Login</label>
+          <input id="regUsername" required placeholder="lotin harflarda, masalan: ali_01" />
+        </div>
+        <div class="field">
+          <label>Telefon</label>
+          <input id="regPhone" placeholder="+998 90 000 00 00" />
+        </div>
+        <div class="field">
+          <label>Parol</label>
+          <input id="regPassword" type="password" required minlength="4" placeholder="Kamida 4 belgi" />
+        </div>
+        <button class="btn-primary" style="width:100%" type="submit">Ro'yxatdan o'tish</button>
+      </form>
+    </section>
+
+    <!-- CATALOG VIEW -->
+    <section id="catalogView" class="hidden">
+      <div id="playerSection" class="card player-wrap hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; flex-wrap:wrap;">
+          <div>
+            <h2 id="playerTitle" style="font-size:18px;"></h2>
+            <p id="playerDesc" class="video-meta"></p>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="badge" style="background:#eef2ff;color:#3730a3;" id="sessionTimer">Sessiya: 0s</span>
+            <button class="btn-secondary" onclick="closePlayer()">Yopish</button>
+          </div>
+        </div>
+        <div id="playerBox" class="player-box"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-bottom:14px;">Dars videolar</h2>
+        <div id="videoGrid" class="grid-2"></div>
+      </div>
+    </section>
+
+    <!-- ADMIN CODE MODAL -->
+    <section id="adminAuthView" class="card auth-box hidden">
+      <h2 style="margin-bottom:8px;">Admin paneliga kirish</h2>
+      <p class="video-meta" style="margin-bottom:12px;">Maxfiy kodni kiriting</p>
+      <div id="adminAuthMsg" class="msg hidden"></div>
+      <form onsubmit="handleAdminAuth(event)">
+        <div class="field">
+          <label>Admin kodi</label>
+          <input id="adminCodeInput" type="password" required placeholder="Kod" />
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-primary" type="submit">Kirish</button>
+          <button class="btn-secondary" type="button" onclick="showView(currentToken ? 'catalog' : 'auth')">Bekor qilish</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ADMIN PANEL VIEW -->
+    <section id="adminView" class="hidden">
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <h2>Admin boshqaruv paneli</h2>
+          <button class="btn-secondary" onclick="loadAdminOverview()">Yangilash</button>
+        </div>
+
+        <div class="stats" id="adminStats"></div>
+
+        <div class="tabs">
+          <button class="tab active" data-atab="videos" onclick="switchAdminTab('videos')">Videolar & Yuklash</button>
+          <button class="tab" data-atab="users" onclick="switchAdminTab('users')">Foydalanuvchilar kesimida</button>
+          <button class="tab" data-atab="byvideo" onclick="switchAdminTab('byvideo')">Videolar kesimida</button>
+          <button class="tab" data-atab="accounts" onclick="switchAdminTab('accounts')">Foydalanuvchilar</button>
+          <button class="tab" data-atab="logs" onclick="switchAdminTab('logs')">Batafsil log</button>
+        </div>
+
+        <!-- TAB 1: VIDEOS & UPLOAD -->
+        <div id="atab-videos">
+          <form id="uploadVideoForm" onsubmit="handleAddVideo(event)" style="margin-bottom:20px; background:#f8fafc; padding:16px; border-radius:12px; border:1px solid var(--border);">
+            <h3 style="margin-bottom:12px;">Yangi video joylash</h3>
+            <div id="adminMsg" class="msg hidden"></div>
+            <div class="grid-2">
+              <div class="field">
+                <label>Sarlavha *</label>
+                <input id="vidTitle" required placeholder="Masalan: 7-mavzu uy vazifa" />
+              </div>
+              <div class="field">
+                <label>Manba turi</label>
+                <select id="vidSourceType" onchange="toggleSourceFields()">
+                  <option value="file">Kompyuterdan video fayl yuklash (MP4/WEBM/MOV)</option>
+                  <option value="url">YouTube yoki MP4 havola</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" id="fileField">
+              <label>Video fayl *</label>
+              <input id="vidFile" type="file" accept="video/mp4,video/webm,video/quicktime,video/ogg,.mp4,.webm,.mov,.ogg,.m4v" />
+            </div>
+            <div class="field hidden" id="urlField">
+              <label>Video havolasi *</label>
+              <input id="vidUrl" placeholder="https://www.youtube.com/watch?v=... yoki .mp4" />
+            </div>
+            <div class="field">
+              <label>Tavsif</label>
+              <textarea id="vidDesc" rows="2" placeholder="Dars haqida qisqacha ma'lumot"></textarea>
+            </div>
+            <button class="btn-primary" type="submit">Videoni saqlash</button>
+          </form>
+
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Sarlavha</th>
+                  <th>Turi</th>
+                  <th>Jami ko'rish</th>
+                  <th>Sana</th>
+                  <th>Amal</th>
+                </tr>
+              </thead>
+              <tbody id="adminVideosTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 2: PER USER -->
+        <div id="atab-users" class="hidden"></div>
+
+        <!-- TAB 3: PER VIDEO -->
+        <div id="atab-byvideo" class="hidden"></div>
+
+        <!-- TAB 4: ACCOUNTS -->
+        <div id="atab-accounts" class="hidden">
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Ism familiya</th>
+                  <th>Login</th>
+                  <th>Telefon</th>
+                  <th>Ro'yxatdan o'tgan</th>
+                </tr>
+              </thead>
+              <tbody id="accountsTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 5: LOGS -->
+        <div id="atab-logs" class="hidden">
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vaqt</th>
+                  <th>Foydalanuvchi</th>
+                  <th>Video</th>
+                  <th>Davomiylik</th>
+                </tr>
+              </thead>
+              <tbody id="logsTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let currentToken = localStorage.getItem("auth_token") || "";
+    let currentUser = null;
+    let adminCode = sessionStorage.getItem("admin_code") || "";
+    let activeVideo = null;
+    let sessionSeconds = 0;
+    let pendingSeconds = 0;
+    let timerInterval = null;
+
+    function fmtDuration(sec) {
+      sec = Number(sec || 0);
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${h}s ${m}m ${s}s`;
+      if (m > 0) return `${m}m ${s}s`;
+      return `${s}s`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function showView(name) {
+      ["authView", "catalogView", "adminAuthView", "adminView"].forEach(id => {
+        document.getElementById(id).classList.toggle("hidden", id !== name + "View");
+      });
+      document.getElementById("btnCatalog").classList.toggle("hidden", !currentToken);
+      document.getElementById("btnLogout").classList.toggle("hidden", !currentToken);
+      if (currentUser) {
+        const b = document.getElementById("userBadge");
+        b.textContent = `${currentUser.full_name} (@${currentUser.username})`;
+        b.classList.remove("hidden");
+      }
+    }
+
+    function switchAuthTab(mode) {
+      document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+      document.getElementById("tabRegister").classList.toggle("active", mode === "register");
+      document.getElementById("loginForm").classList.toggle("hidden", mode !== "login");
+      document.getElementById("registerForm").classList.toggle("hidden", mode !== "register");
+      document.getElementById("authMsg").classList.add("hidden");
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: document.getElementById("regName").value,
+          username: document.getElementById("regUsername").value,
+          phone: document.getElementById("regPhone").value,
+          password: document.getElementById("regPassword").value,
+        }),
+      });
+      const data = await res.json();
+      const msg = document.getElementById("authMsg");
+      if (!res.ok) {
+        msg.textContent = data.error || "Xatolik";
+        msg.className = "msg msg-err";
+        return;
+      }
+      currentToken = data.token;
+      currentUser = data.user;
+      localStorage.setItem("auth_token", currentToken);
+      showView("catalog");
+      await loadVideos();
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById("loginUsername").value,
+          password: document.getElementById("loginPassword").value,
+        }),
+      });
+      const data = await res.json();
+      const msg = document.getElementById("authMsg");
+      if (!res.ok) {
+        msg.textContent = data.error || "Xatolik";
+        msg.className = "msg msg-err";
+        return;
+      }
+      currentToken = data.token;
+      currentUser = data.user;
+      localStorage.setItem("auth_token", currentToken);
+      showView("catalog");
+      await loadVideos();
+    }
+
+    function logout() {
+      flushWatchTime(true);
+      currentToken = "";
+      currentUser = null;
+      localStorage.removeItem("auth_token");
+      document.getElementById("userBadge").classList.add("hidden");
+      showView("auth");
+    }
+
+    function extractYouTubeId(url) {
+      const m = (url || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{6,})/);
+      return m ? m[1] : null;
+    }
+
+    async function loadVideos() {
+      const res = await fetch("/api/videos");
+      const data = await res.json();
+      const grid = document.getElementById("videoGrid");
+      const videos = data.videos || [];
+      if (!videos.length) {
+        grid.innerHTML = `<p class="video-meta">Hozircha videolar yo'q.</p>`;
+        return;
+      }
+      grid.innerHTML = videos.map(v => `
+        <div class="card video-card">
+          <div>
+            <h3 style="font-size:16px;margin-bottom:6px;">${escapeHtml(v.title)}</h3>
+            <p class="video-meta" style="margin-bottom:8px;">${escapeHtml(v.description || "Tavsif yo'q")}</p>
+            <div class="video-meta">Manba: ${v.source_type === "upload" ? "Yuklangan fayl" : "Havola"} • Jami: ${fmtDuration(v.total_seconds)}</div>
+          </div>
+          <button class="btn-primary" onclick='openVideo(${JSON.stringify(v).replace(/'/g, "&#39;")})'>Ko'rish</button>
+        </div>
+      `).join("");
+    }
+
+    function openVideo(v) {
+      if (!currentToken) {
+        showView("auth");
+        return;
+      }
+      flushWatchTime(true);
+      activeVideo = v;
+      sessionSeconds = 0;
+      pendingSeconds = 0;
+      document.getElementById("playerTitle").textContent = v.title;
+      document.getElementById("playerDesc").textContent = v.description || "";
+      document.getElementById("sessionTimer").textContent = "Sessiya: 0s";
+      document.getElementById("playerSection").classList.remove("hidden");
+
+      const box = document.getElementById("playerBox");
+      const ytId = v.source_type === "url" ? extractYouTubeId(v.stream_url) : null;
+      if (ytId) {
+        box.innerHTML = `<iframe src="https://www.youtube.com/embed/${ytId}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+      } else {
+        box.innerHTML = `<video src="${escapeHtml(v.stream_url)}" controls autoplay playsinline></video>`;
+      }
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (document.hidden) return;
+        sessionSeconds += 1;
+        pendingSeconds += 1;
+        document.getElementById("sessionTimer").textContent = `Sessiya: ${fmtDuration(sessionSeconds)}`;
+        if (pendingSeconds >= 10) flushWatchTime(false);
+      }, 1000);
+    }
+
+    function flushWatchTime(force) {
+      if (!activeVideo || !currentToken || pendingSeconds <= 0) return;
+      if (!force && pendingSeconds < 10) return;
+      const secs = pendingSeconds;
+      pendingSeconds = 0;
+      fetch("/api/watch/log", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + currentToken,
+        },
+        body: JSON.stringify({ video_id: activeVideo.id, seconds_watched: secs }),
+        keepalive: true,
+      }).catch(() => {});
+    }
+
+    function closePlayer() {
+      flushWatchTime(true);
+      clearInterval(timerInterval);
+      activeVideo = null;
+      document.getElementById("playerBox").innerHTML = "";
+      document.getElementById("playerSection").classList.add("hidden");
+      loadVideos();
+    }
+
+    window.addEventListener("beforeunload", () => flushWatchTime(true));
+
+    // ---------------- ADMIN ----------------
+    function openAdminModal() {
+      if (adminCode === "Matematik20") {
+        showView("admin");
+        loadAdminOverview();
+        return;
+      }
+      showView("adminAuth");
+    }
+
+    async function handleAdminAuth(e) {
+      e.preventDefault();
+      const code = document.getElementById("adminCodeInput").value.trim();
+      const res = await fetch("/api/admin/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const msg = document.getElementById("adminAuthMsg");
+      if (!res.ok) {
+        msg.textContent = "Admin kodi noto'g'ri.";
+        msg.className = "msg msg-err";
+        return;
+      }
+      adminCode = code;
+      sessionStorage.setItem("admin_code", adminCode);
+      showView("admin");
+      await loadAdminOverview();
+    }
+
+    function switchAdminTab(tab) {
+      document.querySelectorAll("[data-atab]").forEach(b => b.classList.toggle("active", b.dataset.atab === tab));
+      ["videos", "users", "byvideo", "accounts", "logs"].forEach(id => {
+        document.getElementById("atab-" + id).classList.toggle("hidden", id !== tab);
+      });
+    }
+
+    function toggleSourceFields() {
+      const t = document.getElementById("vidSourceType").value;
+      document.getElementById("fileField").classList.toggle("hidden", t !== "file");
+      document.getElementById("urlField").classList.toggle("hidden", t === "file");
+    }
+
+    async function handleAddVideo(e) {
+      e.preventDefault();
+      const msg = document.getElementById("adminMsg");
+      const title = document.getElementById("vidTitle").value.trim();
+      const desc = document.getElementById("vidDesc").value.trim();
+      const type = document.getElementById("vidSourceType").value;
+
+      const fd = new FormData();
+      fd.append("title", title);
+      fd.append("description", desc);
+      fd.append("source_type", type);
+
+      if (type === "file") {
+        const file = document.getElementById("vidFile").files[0];
+        if (!file) {
+          msg.textContent = "Iltimos, video fayl tanlang.";
+          msg.className = "msg msg-err";
+          return;
+        }
+        fd.append("video_file", file);
+      } else {
+        fd.append("video_url", document.getElementById("vidUrl").value.trim());
+      }
+
+      const res = await fetch("/api/admin/videos", {
+        method: "POST",
+        headers: { "X-Admin-Code": adminCode },
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = data.error || "Yuklashda xatolik.";
+        msg.className = "msg msg-err";
+        return;
+      }
+      msg.textContent = data.message || "Saqlandi.";
+      msg.className = "msg msg-ok";
+      document.getElementById("uploadVideoForm").reset();
+      toggleSourceFields();
+      await loadAdminOverview();
+      await loadVideos();
+    }
+
+    async function deleteVideo(id) {
+      if (!confirm("Videoni o'chirishni tasdiqlaysizmi?")) return;
+      const res = await fetch(`/api/admin/videos/${id}`, {
+        method: "DELETE",
+        headers: { "X-Admin-Code": adminCode },
+      });
+      if (res.ok) {
+        await loadAdminOverview();
+        await loadVideos();
+      }
+    }
+
+    async function loadAdminOverview() {
+      const res = await fetch("/api/admin/overview", {
+        headers: { "X-Admin-Code": adminCode },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+
+      const s = data.summary;
+      document.getElementById("adminStats").innerHTML = `
+        <div class="stat"><div class="k">Foydalanuvchilar</div><div class="v">${s.total_users}</div></div>
+        <div class="stat"><div class="k">Videolar</div><div class="v">${s.total_videos}</div></div>
+        <div class="stat"><div class="k">Jami ko'rish vaqti</div><div class="v">${fmtDuration(s.total_seconds)}</div></div>
+        <div class="stat"><div class="k">Sessiyalar</div><div class="v">${s.total_sessions}</div></div>
+      `;
+
+      // Videos table
+      document.getElementById("adminVideosTable").innerHTML = (data.video_breakdown || []).map(v => `
+        <tr>
+          <td>${v.id}</td>
+          <td><strong>${escapeHtml(v.title)}</strong></td>
+          <td>${v.source_type === "upload" ? "Fayl" : "URL"}</td>
+          <td>${fmtDuration(v.total_seconds)}</td>
+          <td>${escapeHtml(v.created_at)}</td>
+          <td><button class="btn-danger" onclick="deleteVideo(${v.id})">O'chirish</button></td>
+        </tr>
+      `).join("");
+
+      // Per-user breakdown
+      document.getElementById("atab-users").innerHTML = (data.user_breakdown || []).map(u => `
+        <div class="breakdown-card">
+          <div class="breakdown-head">
+            <div><strong>${escapeHtml(u.full_name)}</strong> <span class="video-meta">(@${escapeHtml(u.username)} • ${escapeHtml(u.phone || "-")})</span></div>
+            <span class="badge" style="background:#eef2ff;color:#3730a3;">Jami: ${fmtDuration(u.total_seconds)}</span>
+          </div>
+          <table>
+            <thead><tr><th>Video</th><th>Sessiyalar</th><th>Sarflagan vaqt</th><th>Oxirgi ko'rish</th></tr></thead>
+            <tbody>
+              ${(u.videos || []).length ? u.videos.map(x => `
+                <tr>
+                  <td>${escapeHtml(x.title)}</td>
+                  <td>${x.sessions_count}</td>
+                  <td>${fmtDuration(x.total_seconds)}</td>
+                  <td>${escapeHtml(x.last_watched || "-")}</td>
+                </tr>
+              `).join("") : `<tr><td colspan="4" class="video-meta">Hali video ko'rilmagan</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `).join("");
+
+      // Per-video breakdown
+      document.getElementById("atab-byvideo").innerHTML = (data.video_breakdown || []).map(v => `
+        <div class="breakdown-card">
+          <div class="breakdown-head">
+            <div><strong>${escapeHtml(v.title)}</strong></div>
+            <span class="badge" style="background:#dcfce7;color:#166534;">Jami: ${fmtDuration(v.total_seconds)}</span>
+          </div>
+          <table>
+            <thead><tr><th>Foydalanuvchi</th><th>Telefon</th><th>Sessiyalar</th><th>Ko'rgan vaqt</th><th>Oxirgi ko'rish</th></tr></thead>
+            <tbody>
+              ${(v.viewers || []).length ? v.viewers.map(x => `
+                <tr>
+                  <td>${escapeHtml(x.full_name)} (@${escapeHtml(x.username)})</td>
+                  <td>${escapeHtml(x.phone || "-")}</td>
+                  <td>${x.sessions_count}</td>
+                  <td>${fmtDuration(x.total_seconds)}</td>
+                  <td>${escapeHtml(x.last_watched || "-")}</td>
+                </tr>
+              `).join("") : `<tr><td colspan="5" class="video-meta">Hali hech kim ko'rmagan</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `).join("");
+
+      // Accounts
+      document.getElementById("accountsTable").innerHTML = (data.users || []).map(u => `
+        <tr>
+          <td>${u.id}</td>
+          <td>${escapeHtml(u.full_name)}</td>
+          <td>@${escapeHtml(u.username)}</td>
+          <td>${escapeHtml(u.phone || "-")}</td>
+          <td>${escapeHtml(u.created_at)}</td>
+        </tr>
+      `).join("");
+
+      // Logs
+      document.getElementById("logsTable").innerHTML = (data.logs || []).map(l => `
+        <tr>
+          <td>${escapeHtml(l.watched_at)}</td>
+          <td>${escapeHtml(l.full_name)} (@${escapeHtml(l.username)})</td>
+          <td>${escapeHtml(l.video_title)}</td>
+          <td>${fmtDuration(l.seconds_watched)}</td>
+        </tr>
+      `).join("");
+    }
+
+    // Boot
+    (async () => {
+      if (currentToken) {
+        const res = await fetch("/api/auth/me", { headers: { "Authorization": "Bearer " + currentToken } });
+        if (res.ok) {
+          const data = await res.json();
+          currentUser = data.user;
+          showView("catalog");
+          await loadVideos();
+          return;
+        }
+        localStorage.removeItem("auth_token");
+        currentToken = "";
+      }
+      showView("auth");
+    })();
+  </script>
+</body>
+</html>
